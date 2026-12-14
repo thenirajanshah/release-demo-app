@@ -54,12 +54,12 @@ jobs:
           token: ${{ secrets.GITOPS_TOKEN }}
       - name: Update image tag
         run: |
-          sed -i "s|image: .*|image: ghcr.io/thenirajanshah/release-demo-app:${GITHUB_SHA}|" base/deployment.yaml
-          sed -i "s|value: \"v.*\"|value: \"${GITHUB_SHA::7}\"|" base/deployment.yaml
+          sed -i "s|image: .*|image: ghcr.io/thenirajanshah/release-demo-app:${GITHUB_SHA}|" base/rollout.yaml
+          sed -i "/APP_VERSION/{n;s|value: .*|value: \"${GITHUB_SHA::7}\"|}" base/rollout.yaml
       - name: Commit and push
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add base/deployment.yaml
+          git add base/rollout.yaml
           git commit -m "Deploy ${GITHUB_SHA::7}" || echo "No changes"
           git push
