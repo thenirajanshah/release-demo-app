@@ -74,6 +74,10 @@ def health():
 def root():
     return {"service": "order-service", "version": VERSION, "docs": "/docs"}
 
+@app.get("/")
+def root():
+    return {"service": "order-service", "version": VERSION, "docs": "/docs"}
+
 
 @app.get("/metrics")
 def metrics():
