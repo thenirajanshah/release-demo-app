@@ -70,9 +70,6 @@ async def observe(request: Request, call_next):
 def health():
     return {"status": "UP", "version": VERSION}
 
-@app.get("/")
-def root():
-    return {"service": "order-service", "version": VERSION, "docs": "/docs"}
 
 @app.get("/")
 def root():
