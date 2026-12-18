@@ -22,6 +22,7 @@ jobs:
       - run: python -m pytest -v
       - name: Slack - pipeline failed
         if: failure() && github.event_name == 'push'
+        continue-on-error: true
         run: |
           curl -s -X POST -H 'Content-type: application/json' \
             --data '{"text":":x: CI failed (tests) on ${{ github.sha }}"}' \
@@ -37,6 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Slack - pipeline started
+        continue-on-error: true
         run: |
           curl -s -X POST -H 'Content-type: application/json' \
             --data '{"text":":construction: Pipeline started for commit ${{ github.sha }}"}' \
@@ -69,6 +71,7 @@ jobs:
           docker push ${{ env.IMAGE }}:latest
       - name: Slack - build failed
         if: failure()
+        continue-on-error: true
         run: |
           curl -s -X POST -H 'Content-type: application/json' \
             --data '{"text":":x: Build or security scan failed for ${{ github.sha }}"}' \
@@ -94,6 +97,7 @@ jobs:
           git commit -m "Deploy ${GITHUB_SHA::7}" || echo "No changes"
           git push
       - name: Slack - image pushed
+        continue-on-error: true
         run: |
           curl -s -X POST -H 'Content-type: application/json' \
             --data '{"text":":package: Image pushed and gitops updated: ${{ github.sha }}. ArgoCD will start the canary."}' \
