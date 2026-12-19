@@ -77,7 +77,7 @@ jobs:
             --data '{"text":":x: Build or security scan failed for ${{ github.sha }}"}' \
             "${{ secrets.SLACK_WEBHOOK_URL }}"
 
-  update-gitops:
+  deploy-dev:
     needs: build-and-push
     runs-on: ubuntu-latest
     steps:
@@ -85,20 +85,49 @@ jobs:
         with:
           repository: thenirajanshah/release-demo-gitops
           token: ${{ secrets.GITOPS_TOKEN }}
-      - name: Update image tag
+      - name: Update dev image tag
         run: |
-          sed -i "s|image: .*|image: ghcr.io/thenirajanshah/release-demo-app:${GITHUB_SHA}|" base/rollout.yaml
-          sed -i "/APP_VERSION/{n;s|value: .*|value: \"${GITHUB_SHA::7}\"|}" base/rollout.yaml
+          sed -i "s|newTag: .*|newTag: ${GITHUB_SHA}|" overlays/dev/kustomization.yaml
+          sed -i "s|value: \".*\"|value: \"${GITHUB_SHA::7}\"|" overlays/dev/kustomization.yaml
       - name: Commit and push
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add base/rollout.yaml
-          git commit -m "Deploy ${GITHUB_SHA::7}" || echo "No changes"
+          git add overlays/dev/kustomization.yaml
+          git commit -m "Deploy ${GITHUB_SHA::7} to dev" || echo "No changes"
+          git pull --rebase
           git push
-      - name: Slack - image pushed
+      - name: Slack - dev updated
         continue-on-error: true
         run: |
           curl -s -X POST -H 'Content-type: application/json' \
-            --data '{"text":":package: Image pushed and gitops updated: ${{ github.sha }}. ArgoCD will start the canary."}' \
+            --data '{"text":":package: ${{ github.sha }} deployed to DEV. Waiting for approval to promote to PROD."}' \
+            "${{ secrets.SLACK_WEBHOOK_URL }}"
+
+  promote-prod:
+    needs: deploy-dev
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: thenirajanshah/release-demo-gitops
+          token: ${{ secrets.GITOPS_TOKEN }}
+      - name: Update prod image tag
+        run: |
+          sed -i "s|newTag: .*|newTag: ${GITHUB_SHA}|" overlays/prod/kustomization.yaml
+          sed -i "s|value: \".*\"|value: \"${GITHUB_SHA::7}\"|" overlays/prod/kustomization.yaml
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add overlays/prod/kustomization.yaml
+          git commit -m "Promote ${GITHUB_SHA::7} to prod" || echo "No changes"
+          git pull --rebase
+          git push
+      - name: Slack - prod promoted
+        continue-on-error: true
+        run: |
+          curl -s -X POST -H 'Content-type: application/json' \
+            --data '{"text":":rocket: ${{ github.sha }} approved and promoted to PROD."}' \
             "${{ secrets.SLACK_WEBHOOK_URL }}"
