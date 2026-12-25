@@ -5,7 +5,20 @@ release with real metrics, and rolls back automatically when it is unhealthy.
 
 ## Architecture
 
-
+flowchart LR
+  Dev[Developer push] --> GH[GitHub app repo]
+  GH --> CI[GitHub Actions<br/>test, build, Trivy scan]
+  CI --> REG[GHCR image registry]
+  CI --> GO[GitOps repo<br/>Kustomize overlays]
+  GO --> ARGO[ArgoCD]
+  ARGO --> DEV[dev namespace<br/>canary rollout]
+  DEV --> PROM[Prometheus<br/>error rate check]
+  PROM -->|fail| RB[Automatic rollback]
+  PROM -->|pass| APPR[Manual approval]
+  APPR --> GO
+  ARGO --> PROD[prod namespace<br/>canary rollout]
+  CI --> SL[Slack]
+  ARGO --> SL
 ## Flow
 
 1. Push to `main` triggers GitHub Actions.
